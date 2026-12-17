@@ -2,7 +2,9 @@
 
 Gera flashcards e questões de múltipla escolha a partir de um texto ou PDF, usando o Gemini. A resposta da IA vem em JSON, é validada com Pydantic e pode ser exportada em JSON e CSV.
 
-![Quiz respondido na tela do app](print.png)
+![Flashcards na tela do app, com um cartão virado](print.png)
+
+Na tela, os flashcards viram ao clicar, o quiz mostra o placar de acertos e os arquivos ficam na aba "Baixar".
 
 ## O que faz
 

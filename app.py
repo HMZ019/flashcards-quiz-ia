@@ -7,6 +7,7 @@ import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 
+from cartoes import cartoes_html
 from entrada import ler_entrada
 from exportar import embaralhar, salvar
 from gerador import LIMITE_CARACTERES, MAXIMO_POR_CHAMADA, gerar_deck
@@ -74,29 +75,38 @@ deck = st.session_state.get("deck")
 if deck:
     st.info("Confira as respostas: a IA pode errar.")
 
-    st.subheader("Flashcards")
-    for numero, cartao in enumerate(deck.flashcards, 1):
-        with st.expander(f"{numero}. {seguro(cartao.pergunta)}"):
-            st.markdown(seguro(cartao.resposta))
+    aba_cartoes, aba_quiz, aba_baixar = st.tabs(["Flashcards", "Quiz", "Baixar"])
 
-    st.subheader("Quiz")
-    for numero, questao in enumerate(deck.questoes, 1):
-        st.markdown(f"**Questão {numero}:** {seguro(questao.enunciado)}")
-        escolha = st.radio(
-            f"Alternativas da questão {numero}",
-            range(4),
-            format_func=lambda i: seguro(questao.alternativas[i]),
-            index=None,
-            key=f"q{st.session_state.rodada}-{numero}",
-            label_visibility="collapsed",
+    with aba_cartoes:
+        st.html(cartoes_html(deck.flashcards))
+
+    with aba_quiz:
+        total = len(deck.questoes)
+        acertos = sum(
+            st.session_state.get(f"q{st.session_state.rodada}-{numero}")
+            == questao.indice_correto
+            for numero, questao in enumerate(deck.questoes, 1)
         )
-        if escolha is not None:
-            if escolha == questao.indice_correto:
-                st.success("Certa!")
-            else:
-                certa = questao.alternativas[questao.indice_correto]
-                st.error(f"Errada. A certa é: {seguro(certa)}")
-            st.markdown(seguro(questao.explicacao))
+        st.progress(acertos / total, text=f"Acertos: {acertos} de {total}")
 
-    for nome, dados in arquivos_para_baixar(deck).items():
-        st.download_button(f"Baixar {nome}", dados, file_name=nome, on_click="ignore")
+        for numero, questao in enumerate(deck.questoes, 1):
+            st.markdown(f"**Questão {numero}:** {seguro(questao.enunciado)}")
+            escolha = st.radio(
+                f"Alternativas da questão {numero}",
+                range(4),
+                format_func=lambda i: seguro(questao.alternativas[i]),
+                index=None,
+                key=f"q{st.session_state.rodada}-{numero}",
+                label_visibility="collapsed",
+            )
+            if escolha is not None:
+                if escolha == questao.indice_correto:
+                    st.success("Certa!")
+                else:
+                    certa = questao.alternativas[questao.indice_correto]
+                    st.error(f"Errada. A certa é: {seguro(certa)}")
+                st.markdown(seguro(questao.explicacao))
+
+    with aba_baixar:
+        for nome, dados in arquivos_para_baixar(deck).items():
+            st.download_button(f"Baixar {nome}", dados, file_name=nome, on_click="ignore")

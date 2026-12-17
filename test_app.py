@@ -8,7 +8,7 @@ from schemas import Deck
 
 DECK = Deck.model_validate(
     {
-        "flashcards": [{"pergunta": "P?", "resposta": "R"}],
+        "flashcards": [{"pergunta": "<img src=x>", "resposta": "R"}],
         "questoes": [
             {
                 "enunciado": "E?",
@@ -36,7 +36,11 @@ class TestApp(unittest.TestCase):
             self.assertEqual(len(tela.radio), 1)
 
             certa = tela.session_state["deck"].questoes[0].indice_correto
+            html = tela.get("html")[0].proto.body
+            self.assertIn("&lt;img src=x&gt;", html)
+            self.assertNotIn("<img", html)
             tela.radio[0].set_value(certa).run()
+            self.assertEqual(tela.get("progress")[0].proto.text, "Acertos: 1 de 1")
             self.assertEqual(tela.success[0].value, "Certa!")
             self.assertFalse(tela.exception)
 
