@@ -6,6 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 
+from entrada import ler_entrada
 from exportar import embaralhar, salvar
 from schemas import Deck
 
@@ -62,9 +63,30 @@ def gerar_deck(texto: str, client, modelo: str, n: int = 3) -> Deck:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Gera flashcards e quiz de um texto.")
-    parser.add_argument("arquivo", type=Path, help="arquivo .txt em UTF-8")
+    parser.add_argument("arquivo", type=Path, help="arquivo .txt (UTF-8) ou .pdf")
     parser.add_argument("-n", type=int, default=3, help="itens de cada tipo (1 a 5)")
+    parser.add_argument(
+        "--ver-texto", action="store_true", help="mostra o texto lido, sem chamar a API"
+    )
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    try:
+        texto = ler_entrada(args.arquivo)
+    except Exception as erro:
+        sys.exit(f"Erro ao ler o arquivo: {erro}")
+
+    if len(texto) > LIMITE_CARACTERES:
+        print(
+            f"Aviso: o texto tem {len(texto)} caracteres; "
+            f"só os primeiros {LIMITE_CARACTERES} serão usados.",
+            file=sys.stderr,
+        )
+        texto = texto[:LIMITE_CARACTERES]
+
+    if args.ver_texto:
+        print(texto)
+        return
 
     load_dotenv(override=True)  # o .env vale mais que variáveis do Windows
     chave = os.getenv("GEMINI_API_KEY")
@@ -73,9 +95,8 @@ def main() -> None:
         sys.exit("Preencha GEMINI_API_KEY e GEMINI_MODEL no arquivo .env")
 
     try:
-        texto = args.arquivo.read_text(encoding="utf-8-sig")
         deck = gerar_deck(texto, genai.Client(api_key=chave), modelo, args.n)
-    except Exception as erro:  # erros de arquivo, validação e API viram uma linha
+    except Exception as erro:  # erros de validação e da API viram uma linha
         sys.exit(f"Erro: {erro}")
 
     pasta = Path("saida")
