@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.db
+secrets.toml
+
+# anotações pessoais
+AGENTS.md
+
+# entradas e saídas locais
+*.pdf
+saida/
