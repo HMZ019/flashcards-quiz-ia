@@ -22,7 +22,23 @@ INSTRUCAO = (
 )
 
 
-def gerar_deck(texto: str, client, modelo: str, n: int = 3) -> Deck:
+def _sobrecarregado(erro: Exception) -> bool:
+    """Erro do lado do Google (5xx) ou demora: vale tentar outro modelo."""
+    status = getattr(erro, "status_code", None) or getattr(erro, "code", None)
+    return (isinstance(status, int) and status >= 500) or "Timeout" in type(erro).__name__
+
+
+def _pedir(client, modelos: list[str], **pedido):
+    for modelo in modelos:
+        try:
+            return client.interactions.create(model=modelo, **pedido)
+        except Exception as erro:
+            if not _sobrecarregado(erro) or modelo == modelos[-1]:
+                raise
+
+
+def gerar_deck(texto: str, client, modelo: str | list[str], n: int = 3) -> Deck:
+    modelos = [modelo] if isinstance(modelo, str) else list(modelo)
     if not texto.strip():
         raise ValueError("o texto está vazio")
     if len(texto) > LIMITE_CARACTERES:
@@ -36,8 +52,9 @@ def gerar_deck(texto: str, client, modelo: str, n: int = 3) -> Deck:
     )
     entrada = pedido
     for _ in range(TENTATIVAS):
-        resposta = client.interactions.create(
-            model=modelo,
+        resposta = _pedir(
+            client,
+            modelos,
             input=entrada,
             system_instruction=INSTRUCAO,
             response_format={

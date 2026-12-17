@@ -10,3 +10,10 @@ AGENTS.md
 # entradas e saídas locais
 *.pdf
 saida/
+
+# protótipos descartáveis
+prototipos/
+
+# Vercel e testes de navegador
+.vercel
+.playwright-mcp/

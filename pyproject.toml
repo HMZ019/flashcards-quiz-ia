@@ -1,0 +1,21 @@
+[project]
+name = "flashcards-quiz-ia"
+version = "1.0.0"
+description = "Flashcards e quiz com IA: a tela em React chama uma API em FastAPI que usa o Gemini."
+requires-python = ">=3.12"
+# mesmas versões do requirements.txt (usado no desenvolvimento local)
+dependencies = [
+    "google-genai==3.11.1",
+    "pydantic==2.14.4",
+    "python-dotenv==1.2.4",
+    "pypdf==7.4.1",
+    "fastapi==0.168.2",
+    "python-multipart==0.0.36",
+]
+
+[tool.vercel]
+entrypoint = "main:app"
+
+[tool.vercel.scripts]
+# monta a tela antes do deploy; o FastAPI serve web/dist com app.frontend()
+build = "cd web && npm ci && npm run build"

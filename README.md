@@ -1,77 +1,82 @@
 # Flashcards e Quiz com IA
 
-Gera flashcards e questões de múltipla escolha a partir de um texto ou PDF, usando o Gemini. A resposta da IA vem em JSON, é validada com Pydantic e pode ser exportada em JSON e CSV.
+Cole um texto ou envie um PDF: o Gemini monta flashcards e um quiz, a resposta é validada com Pydantic e você estuda um cartão por vez, marcando o que já sabe.
 
-![Flashcards na tela do app, com um cartão virado](print.png)
-
-Na tela, os flashcards viram ao clicar, o quiz mostra o placar de acertos e os arquivos ficam na aba "Baixar".
+![Mesa de foco: um cartão por vez, com placar do que já sei](print.png)
 
 ## O que faz
 
-- Recebe texto colado, arquivo `.txt` ou PDF
-- Pede a resposta no formato de um schema e valida o que chega
-- Recusa índice fora de 0 a 3, alternativas repetidas e textos vazios
-- Se a resposta vier errada, envia o erro de volta à IA (até 2 novas tentativas)
-- Embaralha as alternativas no código
-- Exporta `deck.json`, `flashcards.csv` e `quiz.csv`
+- **Mesa de foco:** um cartão por vez. "Já sei" tira da pilha; "Revisar de novo" manda para o fim. Atalhos: `Espaço`, `1` e `2`.
+- **Quiz** com placar, explicação de cada resposta e "Refazer só as que errei".
+- **Exportar** em JSON e CSV (abre no Excel).
+- **Exemplo pronto** para testar sem chave.
+- **Chave do próprio visitante:** fica só na aba do navegador e não é guardada no servidor.
+
+## Como funciona
+
+1. A tela (React) envia o texto ou o arquivo para a API (FastAPI), com a chave do visitante num cabeçalho.
+2. A API pede ao Gemini a resposta no formato do schema `Deck` (`model_json_schema()`) e valida com `model_validate_json`.
+3. Regras extras: exatamente 4 alternativas, índice de 0 a 3, sem alternativas repetidas, quantidade pedida.
+4. Se a resposta vier errada, o erro de validação volta para a IA (até 2 novas tentativas).
+5. Se o modelo estiver sobrecarregado, tenta um segundo modelo.
+6. As alternativas são embaralhadas no código, porque a IA tende a pôr a certa sempre no mesmo lugar.
 
 ## Tecnologias
 
-Python, google-genai, Pydantic, pypdf, python-dotenv e Streamlit.
+- **Tela:** React 19, TypeScript e Vite
+- **API:** Python, FastAPI, Pydantic, google-genai e pypdf
+- **Deploy:** Vercel
 
-## Como rodar (Windows, PowerShell)
+## Como rodar
 
-Precisa de Python 3.11 ou mais novo (testado no 3.14) e de uma chave grátis do [Google AI Studio](https://aistudio.google.com/apikey).
+Precisa de Python 3.12 ou mais novo, Node.js e uma chave grátis do [Google AI Studio](https://aistudio.google.com/apikey).
 
 ```powershell
-git clone https://github.com/HMZ019/flashcards-quiz-ia.git
-cd flashcards-quiz-ia
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env
-notepad .env
+cd web
+npm install
+npm run build
+cd ..
+.\.venv\Scripts\python -m uvicorn main:app --port 8000
 ```
 
-No `.env`, preencha:
+Abra http://localhost:8000 e cole sua chave na tela.
 
-```
-GEMINI_API_KEY=sua_chave
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-Tela no navegador:
+Para mexer na tela com recarga automática, deixe a API rodando e, em outro terminal:
 
 ```powershell
-.\.venv\Scripts\python -m streamlit run app.py
+cd web
+npm run dev
 ```
 
-Terminal (salva os arquivos na pasta `saida/`):
-
-```powershell
-.\.venv\Scripts\python gerador.py exemplo.txt -n 3
-```
-
-Use `--ver-texto` para conferir o que foi lido antes de enviar à API.
-
-Testes (não usam a API):
+Testes (não usam a API do Gemini):
 
 ```powershell
 .\.venv\Scripts\python -m unittest
 ```
 
+Também dá para gerar pelo terminal, usando a chave do `.env`:
+
+```powershell
+.\.venv\Scripts\python gerador.py exemplo.txt -n 3
+```
+
 ## Limitações
 
-- **A IA pode errar.** A validação confere o formato, não se a resposta está certa. Revise antes de estudar.
-- **Não envie dados pessoais:** no plano gratuito do Gemini, o conteúdo pode ser usado pelo Google.
-- Usa no máximo os primeiros 20.000 caracteres do texto.
-- Gera de 1 a 5 flashcards e questões por vez.
-- PDF escaneado (só imagem) não funciona, e em PDF com colunas ou tabelas o texto pode sair fora de ordem.
-- O Gemini pode responder erro 503 quando está com muita demanda. Tente de novo mais tarde.
+- **A IA pode errar.** A validação confere o formato, não se a resposta está certa.
+- **Não envie dados pessoais:** no plano grátis do Gemini, o Google pode usar o conteúdo.
+- Usa no máximo 20.000 caracteres por vez e gera de 1 a 5 cartões e questões.
+- Arquivo de até 4 MB. PDF escaneado (só imagem) não funciona.
+- Uma geração leva de 20 a 60 segundos.
+- O progresso não é salvo entre visitas.
 
 ## O que aprendi
 
 - JSON válido não significa conteúdo correto: a saída da IA precisa ser tratada como não confiável.
 - Com Pydantic, o mesmo schema serve para pedir o formato e para conferir a resposta.
-- Testar com um cliente falso permite validar o código sem gastar a cota da API.
-- Uma variável de ambiente antiga no Windows pode ter prioridade sobre o `.env` e causar erro 401.
-- Chaves ficam só no `.env`, que está no `.gitignore`.
+- Testar com um cliente falso valida o código sem gastar a cota da API.
+- Como receber a chave do usuário sem guardá-la e sem repassar erros que possam expô-la.
+- Separar a lógica (Python) da tela permitiu trocar Streamlit por React sem reescrever a geração.
+
+A primeira versão, com tela em Streamlit, está em [flashcards-quiz-ia-streamlit](https://github.com/HMZ019/flashcards-quiz-ia-streamlit).
